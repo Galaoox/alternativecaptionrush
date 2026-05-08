@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="Captions.App/Captions.App.csproj" />
+  <Project Path="Captions.Audio/Captions.Audio.csproj" />
+  <Project Path="Captions.Infrastructure/Captions.Infrastructure.csproj" />
+  <Project Path="Captions.Overlay/Captions.Overlay.csproj" />
+  <Project Path="Captions.Pipeline/Captions.Pipeline.csproj" />
+  <Project Path="Captions.Speech/Captions.Speech.csproj" />
+  <Project Path="Captions.Tests/Captions.Tests.csproj" />
+</Solution>

@@ -1,0 +1,25 @@
+# Build outputs
+bin/
+obj/
+
+# Test and coverage artifacts
+TestResults/
+*.coverage
+*.trx
+
+# User-specific files
+*.user
+*.rsuser
+*.suo
+
+# IDE folders
+.idea/
+.vs/
+
+# Local generated agent/artifact folders
+.atl/
+.gga
+.gga/
+
+# Logs and local runtime data
+*.log

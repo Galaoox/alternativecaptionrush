@@ -1,0 +1,23 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Captions.Audio\Captions.Audio.csproj" />
+    <ProjectReference Include="..\Captions.Speech\Captions.Speech.csproj" />
+    <ProjectReference Include="..\Captions.Pipeline\Captions.Pipeline.csproj" />
+    <ProjectReference Include="..\Captions.Overlay\Captions.Overlay.csproj" />
+    <ProjectReference Include="..\Captions.Infrastructure\Captions.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>
