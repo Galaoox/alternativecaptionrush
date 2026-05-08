@@ -1,0 +1,26 @@
+﻿<Window x:Class="Captions.Overlay.OverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Live Captions Overlay"
+        Width="900"
+        Height="180"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize">
+    <Grid Background="Transparent" Margin="24">
+        <Border Background="#CC000000"
+                CornerRadius="12"
+                Padding="20">
+            <TextBlock Text="{Binding TranscriptionText}"
+                       Foreground="White"
+                       FontSize="32"
+                       FontWeight="SemiBold"
+                       TextAlignment="Center"
+                       TextWrapping="Wrap"
+                       VerticalAlignment="Center"/>
+        </Border>
+    </Grid>
+</Window>

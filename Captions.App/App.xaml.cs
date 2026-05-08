@@ -1,6 +1,7 @@
 ﻿using System.IO;
 using System.Windows;
 using Captions.App.ViewModels;
+using Captions.Overlay;
 using Captions.Pipeline.Capture;
 using Captions.Pipeline.Live;
 using Captions.Speech.Transcription;
@@ -14,6 +15,7 @@ public partial class App : Application
 {
     private CaptureSession? _captureSession;
     private LiveTranscriptionSession? _liveTranscriptionSession;
+    private OverlayWindow? _overlayWindow;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -44,11 +46,22 @@ public partial class App : Application
 
         var viewModel = new MainWindowViewModel(_captureSession, _liveTranscriptionSession, transcriptionService);
         var mainWindow = new MainWindow(viewModel);
+        MainWindow = mainWindow;
+
+        _overlayWindow = new OverlayWindow
+        {
+            DataContext = viewModel
+        };
+        _overlayWindow.Closed += (_, _) => _overlayWindow = null;
+
         mainWindow.Show();
+        _overlayWindow.Owner = mainWindow;
+        _overlayWindow.Show();
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _overlayWindow?.Close();
         _captureSession?.Dispose();
         _liveTranscriptionSession?.Dispose();
         Log.CloseAndFlush();

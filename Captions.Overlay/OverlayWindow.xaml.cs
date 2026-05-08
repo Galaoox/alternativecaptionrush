@@ -1,0 +1,11 @@
+﻿using System.Windows;
+
+namespace Captions.Overlay;
+
+public partial class OverlayWindow : Window
+{
+    public OverlayWindow()
+    {
+        InitializeComponent();
+    }
+}

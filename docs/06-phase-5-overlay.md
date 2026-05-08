@@ -8,35 +8,35 @@ Render captions in a transparent overlay window that stays visible above normal 
 
 - Transparent WPF overlay window.
 - Always-on-top behavior.
-- Optional click-through mode.
-- No-focus behavior.
-- Movable overlay in edit mode.
-- Basic persistence of size and position.
+- Passive binding to the existing live caption text.
+- Click-through mode remains a later backlog item.
+- No-focus behavior remains a later backlog item.
+- Movable overlay in edit mode remains a later backlog item.
+- Basic persistence of size and position remains a later backlog item.
 
 ## Expected Components
 
 - `Captions.Overlay/OverlayWindow.xaml`
 - `Captions.Overlay/OverlayWindow.xaml.cs`
-- `Captions.Overlay/NativeWindowStyles.cs`
 
 ## Functional Goals
 
 - Show live caption text.
-- Do not steal focus from the active application.
-- Allow the overlay to be repositioned.
-- Allow click-through when not editing.
+- Reuse the existing live caption state instead of creating a second pipeline.
+- Keep the first overlay version passive; interaction tuning is out of scope for this slice.
 
 ## Acceptance Criteria
 
 - Captions are visible above Discord, browsers, and borderless games.
-- The overlay does not steal focus during normal use.
-- Click-through can be toggled.
-- Position is saved and restored.
+- The overlay opens with the app and closes during app shutdown.
+- The overlay displays the same incremental `TranscriptionText` shown in the main window.
+- Empty caption text renders without placeholder state.
 
 ## Constraints
 
 - Fullscreen exclusive games are not a supported target for this MVP.
 - This implementation must remain a normal Windows overlay and avoid game injection.
+- Real Win32 click-through, drag/resize, animation, theme tuning, and multi-monitor placement are excluded from the first live overlay slice.
 
 ## Risks
 
