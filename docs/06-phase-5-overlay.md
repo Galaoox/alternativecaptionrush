@@ -9,9 +9,10 @@ Render captions in a transparent overlay window that stays visible above normal 
 - Transparent WPF overlay window.
 - Always-on-top behavior.
 - Passive binding to the existing live caption text.
+- MVP move support through a visible drag handle.
+- MVP resize support through the window resize grip.
 - Click-through mode remains a later backlog item.
 - No-focus behavior remains a later backlog item.
-- Movable overlay in edit mode remains a later backlog item.
 - Basic persistence of size and position remains a later backlog item.
 
 ## Expected Components
@@ -23,7 +24,7 @@ Render captions in a transparent overlay window that stays visible above normal 
 
 - Show live caption text.
 - Reuse the existing live caption state instead of creating a second pipeline.
-- Keep the first overlay version passive; interaction tuning is out of scope for this slice.
+- Keep overlay interaction simple: drag handle for movement and resize grip for sizing.
 
 ## Acceptance Criteria
 
@@ -31,12 +32,14 @@ Render captions in a transparent overlay window that stays visible above normal 
 - The overlay opens with the app and closes during app shutdown.
 - The overlay displays the same incremental `TranscriptionText` shown in the main window.
 - Empty caption text renders without placeholder state.
+- The overlay can be moved by dragging its visible handle.
+- The overlay can be resized from its resize grip.
 
 ## Constraints
 
 - Fullscreen exclusive games are not a supported target for this MVP.
 - This implementation must remain a normal Windows overlay and avoid game injection.
-- Real Win32 click-through, drag/resize, animation, theme tuning, and multi-monitor placement are excluded from the first live overlay slice.
+- Real Win32 click-through, animation, theme tuning, persisted placement, and multi-monitor placement are excluded from the first live overlay slice.
 
 ## Risks
 

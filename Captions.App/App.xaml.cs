@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using System.ComponentModel;
+using System.IO;
 using System.Windows;
 using Captions.App.ViewModels;
 using Captions.Overlay;
@@ -48,15 +49,48 @@ public partial class App : Application
         var mainWindow = new MainWindow(viewModel);
         MainWindow = mainWindow;
 
-        _overlayWindow = new OverlayWindow
-        {
-            DataContext = viewModel
-        };
-        _overlayWindow.Closed += (_, _) => _overlayWindow = null;
+        viewModel.PropertyChanged += OnViewModelPropertyChanged;
 
         mainWindow.Show();
-        _overlayWindow.Owner = mainWindow;
-        _overlayWindow.Show();
+        EnsureOverlayWindow(viewModel);
+        SyncOverlayVisibility(viewModel);
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(MainWindowViewModel.IsOverlayVisible) || sender is not MainWindowViewModel viewModel)
+            return;
+
+        SyncOverlayVisibility(viewModel);
+    }
+
+    private OverlayWindow EnsureOverlayWindow(MainWindowViewModel viewModel)
+    {
+        if (_overlayWindow != null)
+            return _overlayWindow;
+
+        _overlayWindow = new OverlayWindow { DataContext = viewModel };
+        _overlayWindow.Closed += (_, _) => _overlayWindow = null;
+        if (MainWindow?.IsVisible == true)
+        {
+            _overlayWindow.Owner = MainWindow;
+        }
+
+        return _overlayWindow;
+    }
+
+    private void SyncOverlayVisibility(MainWindowViewModel viewModel)
+    {
+        if (viewModel.IsOverlayVisible)
+        {
+            var window = EnsureOverlayWindow(viewModel);
+            if (!window.IsVisible)
+                window.Show();
+            return;
+        }
+
+        if (_overlayWindow?.IsVisible == true)
+            _overlayWindow.Hide();
     }
 
     protected override void OnExit(ExitEventArgs e)

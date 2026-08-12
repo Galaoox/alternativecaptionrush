@@ -10,6 +10,8 @@ public sealed class LiveTranscriptionSession : ILiveTranscriptionSession, IDispo
 {
     private const int TargetSampleRate = 16000;
     private const int DefaultMaxQueuedChunks = 128;
+    private const double SilenceRmsThreshold = 0.005;
+    private static readonly TimeSpan SilenceCloseThreshold = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan DefaultWindowDuration = TimeSpan.FromSeconds(2);
 
     private readonly IAudioCaptureFactory _captureFactory;
@@ -19,7 +21,6 @@ public sealed class LiveTranscriptionSession : ILiveTranscriptionSession, IDispo
     private readonly bool _processPartialWindowOnStop;
     private readonly object _gate = new();
     private readonly List<float> _pendingSamples = [];
-    private readonly List<string> _acceptedSegments = [];
 
     private IAudioCaptureRunner? _capture;
     private IStreamingTranscriptionService? _streamingService;
@@ -28,6 +29,8 @@ public sealed class LiveTranscriptionSession : ILiveTranscriptionSession, IDispo
     private string? _liveOutputPath;
     private bool _acceptingAudio;
     private int _state = (int)LiveSessionState.Idle;
+    private string _activeCaptionText = string.Empty;
+    private TimeSpan _accumulatedSilence = TimeSpan.Zero;
 
     public LiveTranscriptionSession(Func<IStreamingTranscriptionService> streamingServiceFactory)
         : this(
@@ -81,7 +84,8 @@ public sealed class LiveTranscriptionSession : ILiveTranscriptionSession, IDispo
                 throw new InvalidOperationException("Live transcription is already running.");
 
             LastError = null;
-            _acceptedSegments.Clear();
+            _activeCaptionText = string.Empty;
+            _accumulatedSilence = TimeSpan.Zero;
             _pendingSamples.Clear();
             _queue.Reset();
             _sessionCancellation = new CancellationTokenSource();
@@ -276,16 +280,46 @@ public sealed class LiveTranscriptionSession : ILiveTranscriptionSession, IDispo
         float[] window,
         CancellationToken cancellationToken)
     {
+        if (IsEssentiallySilent(window))
+        {
+            CloseActiveCaptionAfterSustainedSilence(window);
+            return;
+        }
+
         var text = await streamingService.TranscribeWindowAsync(window, cancellationToken).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(text) || cancellationToken.IsCancellationRequested)
             return;
 
-        _acceptedSegments.Add(text.Trim());
+        var nextCaptionText = MergeCaptionText(_activeCaptionText, NormalizeCaptionText(text));
+        if (CaptionTextEquals(_activeCaptionText, nextCaptionText))
+            return;
+
+        _activeCaptionText = nextCaptionText;
+        _accumulatedSilence = TimeSpan.Zero;
+        PublishCaption(_activeCaptionText);
+    }
+
+    private void CloseActiveCaptionAfterSustainedSilence(float[] window)
+    {
+        if (string.IsNullOrEmpty(_activeCaptionText))
+            return;
+
+        _accumulatedSilence += TimeSpan.FromSeconds(window.Length / (double)TargetSampleRate);
+        if (_accumulatedSilence < SilenceCloseThreshold)
+            return;
+
+        _activeCaptionText = string.Empty;
+        _accumulatedSilence = TimeSpan.Zero;
+        PublishCaption(string.Empty);
+    }
+
+    private void PublishCaption(string text)
+    {
         CaptionUpdated?.Invoke(
             this,
             new LiveCaptionUpdatedEventArgs
             {
-                Text = string.Join(" ", _acceptedSegments),
+                Text = text,
                 State = State
             });
     }
@@ -365,6 +399,74 @@ public sealed class LiveTranscriptionSession : ILiveTranscriptionSession, IDispo
         var sourceSamples = AudioChunkSampleConverter.ToMonoSamples(chunk);
         var resampled = AudioChunkSampleConverter.ResampleTo16k(sourceSamples, chunk.Format.SampleRate);
         _pendingSamples.AddRange(resampled);
+    }
+
+    private static string MergeCaptionText(string activeCaptionText, string candidateText)
+    {
+        if (string.IsNullOrEmpty(activeCaptionText))
+            return candidateText;
+
+        if (CaptionTextEquals(activeCaptionText, candidateText))
+            return activeCaptionText;
+
+        var overlapLength = FindSuffixPrefixOverlapLength(activeCaptionText, candidateText);
+        if (overlapLength == 0)
+            return $"{activeCaptionText} {candidateText}";
+
+        var candidateTokens = candidateText.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var remainingTokens = candidateTokens.Skip(overlapLength).ToArray();
+        if (remainingTokens.Length == 0)
+            return activeCaptionText;
+
+        return $"{activeCaptionText} {string.Join(' ', remainingTokens)}";
+    }
+
+    private static int FindSuffixPrefixOverlapLength(string activeCaptionText, string candidateText)
+    {
+        var activeTokens = NormalizeCaptionText(activeCaptionText).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var candidateTokens = NormalizeCaptionText(candidateText).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var maxOverlapLength = Math.Min(activeTokens.Length, candidateTokens.Length);
+
+        for (var overlapLength = maxOverlapLength; overlapLength > 0; overlapLength--)
+        {
+            if (HasSuffixPrefixOverlap(activeTokens, candidateTokens, overlapLength))
+                return overlapLength;
+        }
+
+        return 0;
+    }
+
+    private static bool HasSuffixPrefixOverlap(string[] activeTokens, string[] candidateTokens, int overlapLength)
+    {
+        var activeStart = activeTokens.Length - overlapLength;
+        for (var i = 0; i < overlapLength; i++)
+        {
+            if (!string.Equals(activeTokens[activeStart + i], candidateTokens[i], StringComparison.OrdinalIgnoreCase))
+                return false;
+        }
+
+        return true;
+    }
+
+    private static bool CaptionTextEquals(string left, string right) =>
+        string.Equals(NormalizeCaptionText(left), NormalizeCaptionText(right), StringComparison.OrdinalIgnoreCase);
+
+    private static string NormalizeCaptionText(string text) =>
+        string.Join(' ', text.Trim().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    private static bool IsEssentiallySilent(float[] samples)
+    {
+        if (samples.Length == 0)
+            return true;
+
+        double sumOfSquares = 0;
+        foreach (var sample in samples)
+        {
+            sumOfSquares += sample * sample;
+        }
+
+        var rms = Math.Sqrt(sumOfSquares / samples.Length);
+        return rms < SilenceRmsThreshold;
     }
 
     private void SetState(LiveSessionState state)

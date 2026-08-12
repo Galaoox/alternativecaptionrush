@@ -16,10 +16,16 @@ internal sealed class FakeWhisperModelDownloader : IWhisperModelDownloader
 
     public GgmlType? RequestedModelType { get; private set; }
 
-    public async Task<Stream> DownloadAsync(GgmlType modelType, CancellationToken cancellationToken = default)
+    public QuantizationType? RequestedQuantization { get; private set; }
+
+    public async Task<Stream> DownloadAsync(
+        GgmlType modelType,
+        QuantizationType quantization,
+        CancellationToken cancellationToken = default)
     {
         DownloadCount++;
         RequestedModelType = modelType;
+        RequestedQuantization = quantization;
         return await _download(cancellationToken);
     }
 }

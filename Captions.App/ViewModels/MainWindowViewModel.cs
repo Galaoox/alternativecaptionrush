@@ -37,10 +37,10 @@ public partial class MainWindowViewModel : ObservableObject
         "AlternativeCaptionRush");
 
     [ObservableProperty]
-    private ObservableCollection<string> _availableModels = new() { "base.en", "tiny.en" };
+    private ObservableCollection<WhisperModelOption> _availableModels = new(WhisperModelCatalog.Supported);
 
     [ObservableProperty]
-    private string _selectedModel = "base.en";
+    private WhisperModelOption _selectedModel = WhisperModelCatalog.Default;
 
     [ObservableProperty]
     private ObservableCollection<string> _availableLanguages = new() { "en", "auto" };
@@ -58,7 +58,14 @@ public partial class MainWindowViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(StartLiveCaptionsCommand))]
     [NotifyCanExecuteChangedFor(nameof(StopLiveCaptionsCommand))]
     [NotifyCanExecuteChangedFor(nameof(StartCaptureCommand))]
+    [NotifyPropertyChangedFor(nameof(IsOverlayVisible))]
     private bool _isLiveCaptionsRunning;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsOverlayVisible))]
+    private bool _isOverlayEnabled;
+
+    public bool IsOverlayVisible => IsLiveCaptionsRunning && IsOverlayEnabled;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(StartCaptureCommand))]
@@ -183,7 +190,7 @@ public partial class MainWindowViewModel : ObservableObject
         {
             TranscriptionText = string.Empty;
             LiveErrorMessage = null;
-            _liveTranscriptionSession.Start(SelectedDevice.Id, SelectedModel, SelectedLanguage);
+            _liveTranscriptionSession.Start(SelectedDevice.Id, SelectedModel.Key, SelectedLanguage);
             ApplyLiveState();
             StatusText = "Live captions running...";
         }
@@ -243,7 +250,7 @@ public partial class MainWindowViewModel : ObservableObject
         {
             var request = new TranscriptionRequest(
                 NormalizedOutputPath,
-                SelectedModel,
+                SelectedModel.Key,
                 SelectedLanguage);
 
             var result = await _transcriptionService.TranscribeAsync(request, cancellationToken)

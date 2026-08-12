@@ -69,10 +69,15 @@ internal sealed class ImmediateUiDispatcher : IUiDispatcher
 
 internal sealed class FakeFileTranscriptionService : IFileTranscriptionService
 {
+    public TranscriptionRequest? LastRequest { get; private set; }
+
     public Task<TranscriptionResult> TranscribeAsync(
         TranscriptionRequest request,
-        CancellationToken cancellationToken = default) =>
-        Task.FromResult(new TranscriptionResult(string.Empty, "fake", TimeSpan.Zero));
+        CancellationToken cancellationToken = default)
+    {
+        LastRequest = request;
+        return Task.FromResult(new TranscriptionResult(string.Empty, "fake", TimeSpan.Zero));
+    }
 }
 
 internal sealed class FakeLiveTranscriptionSession : ILiveTranscriptionSession
@@ -85,6 +90,8 @@ internal sealed class FakeLiveTranscriptionSession : ILiveTranscriptionSession
 
     public int StopCount { get; private set; }
 
+    public string? LastModelKey { get; private set; }
+
     public event EventHandler<LiveCaptionUpdatedEventArgs>? CaptionUpdated;
 
     public event EventHandler? StateChanged;
@@ -94,6 +101,7 @@ internal sealed class FakeLiveTranscriptionSession : ILiveTranscriptionSession
     public void Start(string deviceId, string modelKey, string language)
     {
         StartCount++;
+        LastModelKey = modelKey;
         State = LiveSessionState.Running;
         StateChanged?.Invoke(this, EventArgs.Empty);
     }

@@ -35,21 +35,29 @@ public sealed class WhisperModelPathResolver
             return modelKey;
         }
 
-        var path = Path.Combine(_modelsDirectory, $"ggml-{modelKey}.bin");
+        var model = WhisperModelCatalog.GetRequired(modelKey);
+        var path = Path.Combine(_modelsDirectory, model.ExpectedLocalFileName);
         if (File.Exists(path))
         {
             return path;
         }
 
-        path = Path.Combine(_modelsDirectory, $"{modelKey}.bin");
-        if (File.Exists(path))
+        foreach (var fallbackPath in GetLegacyPaths(modelKey))
         {
-            return path;
+            if (File.Exists(fallbackPath))
+            {
+                return fallbackPath;
+            }
         }
 
         throw new FileNotFoundException(
-            $"Model '{modelKey}' not found in {_modelsDirectory}. " +
-            "Please download the model or place it in the models folder.",
+            $"Whisper model '{modelKey}' is not available in {_modelsDirectory}. Retry the download or place {model.ExpectedLocalFileName} in the models folder.",
             path);
+    }
+
+    private IEnumerable<string> GetLegacyPaths(string modelKey)
+    {
+        yield return Path.Combine(_modelsDirectory, $"ggml-{modelKey}.bin");
+        yield return Path.Combine(_modelsDirectory, $"{modelKey}.bin");
     }
 }

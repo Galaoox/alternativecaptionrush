@@ -12,12 +12,6 @@ public sealed class WhisperModelProvisioner
     private readonly IWhisperModelDownloader _downloader;
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _locks = new();
 
-    private static readonly Dictionary<string, GgmlType> SupportedModels = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["tiny.en"] = GgmlType.TinyEn,
-        ["base.en"] = GgmlType.BaseEn,
-    };
-
     public WhisperModelProvisioner()
         : this(Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -47,13 +41,9 @@ public sealed class WhisperModelProvisioner
             return;
         }
 
-        if (!SupportedModels.TryGetValue(modelKey, out var ggmlType))
-        {
-            Log.Debug("Model key {ModelKey} is not in the auto-download support list; skipping provisioning", modelKey);
-            return;
-        }
+        var model = WhisperModelCatalog.GetRequired(modelKey);
 
-        var finalPath = Path.Combine(_modelsDirectory, $"ggml-{modelKey}.bin");
+        var finalPath = Path.Combine(_modelsDirectory, model.ExpectedLocalFileName);
 
         if (File.Exists(finalPath))
         {
@@ -80,7 +70,10 @@ public sealed class WhisperModelProvisioner
             {
                 Directory.CreateDirectory(_modelsDirectory);
 
-                using var stream = await _downloader.DownloadAsync(ggmlType, cancellationToken)
+                using var stream = await _downloader.DownloadAsync(
+                        model.GgmlType,
+                        model.Quantization,
+                        cancellationToken)
                     .ConfigureAwait(false);
 
                 tempPath = $"{finalPath}.{Guid.NewGuid():N}.tmp";
@@ -124,15 +117,12 @@ public sealed class WhisperModelProvisioner
                 Log.Warning("Model {ModelKey} download was cancelled", modelKey);
                 throw;
             }
-            catch (IOException ex)
+            catch (Exception ex)
             {
-                Log.Error(ex, "I/O error while provisioning model {ModelKey} to {Path}", modelKey, finalPath);
-                throw;
-            }
-            catch (UnauthorizedAccessException ex)
-            {
-                Log.Error(ex, "Access denied while provisioning model {ModelKey} to {Path}", modelKey, finalPath);
-                throw;
+                Log.Error(ex, "Failed to provision model {ModelKey} to {Path}", modelKey, finalPath);
+                throw new InvalidOperationException(
+                    $"Failed to download model '{modelKey}'. Retry the download or place {model.ExpectedLocalFileName} in the models folder.",
+                    ex);
             }
             finally
             {
@@ -166,14 +156,20 @@ public sealed class WhisperModelProvisioner
 
 public interface IWhisperModelDownloader
 {
-    Task<Stream> DownloadAsync(GgmlType modelType, CancellationToken cancellationToken = default);
+    Task<Stream> DownloadAsync(
+        GgmlType modelType,
+        QuantizationType quantization,
+        CancellationToken cancellationToken = default);
 }
 
 public sealed class WhisperGgmlModelDownloader : IWhisperModelDownloader
 {
-    public Task<Stream> DownloadAsync(GgmlType modelType, CancellationToken cancellationToken = default) =>
+    public Task<Stream> DownloadAsync(
+        GgmlType modelType,
+        QuantizationType quantization,
+        CancellationToken cancellationToken = default) =>
         WhisperGgmlDownloader.Default.GetGgmlModelAsync(
             modelType,
-            QuantizationType.NoQuantization,
+            quantization,
             cancellationToken);
 }

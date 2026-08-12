@@ -20,9 +20,17 @@ Transcribe a prepared `.wav` file locally using Whisper without introducing live
 
 ## Initial Model Set
 
-- `tiny.en` for fast English validation.
-- `base.en` as the default English-oriented MVP option.
-- `base` for broader bilingual validation.
+The MVP exposes one typed Whisper model catalog shared by file and live transcription:
+
+| Model key | Tradeoff shown in UI |
+|---|---|
+| `tiny.en` | Fastest, lowest accuracy |
+| `base.en` | Fast, better accuracy |
+| `small.en` | Balanced quality/cost |
+| `small.en-q5_1` | Smaller download, balanced quality |
+| `large-v3-turbo-q5_0` | Best MVP quality, highest cost |
+
+`base.en` is the deterministic default. The selected key is used consistently for provisioning, local path resolution, file transcription, and live transcription. Selection is not persisted in this phase.
 
 ## Functional Flow
 

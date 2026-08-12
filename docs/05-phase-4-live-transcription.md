@@ -45,6 +45,8 @@ Partial text published to UI
 }
 ```
 
+The `model` value comes from the same typed MVP catalog used by file transcription: `tiny.en`, `base.en`, `small.en`, `small.en-q5_1`, or `large-v3-turbo-q5_0`. Quantized variants resolve to distinct local file names so downloads do not overwrite unquantized models.
+
 ## Deliverables
 
 - Continuous transcription loop.

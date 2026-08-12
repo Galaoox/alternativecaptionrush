@@ -3,84 +3,207 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
         mc:Ignorable="d"
-        Title="Alternative Caption Rush" Height="550" Width="500">
-    <Grid Margin="16">
+        Title="Alternative Caption Rush"
+        Height="720"
+        Width="920"
+        MinHeight="600"
+        MinWidth="720"
+        Style="{StaticResource ShellWindowStyle}">
+    <Grid Margin="24">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" Text="Audio Output Device:" Margin="0,0,0,4"/>
-        <ComboBox Grid.Row="1"
-                  ItemsSource="{Binding Devices}"
-                  SelectedItem="{Binding SelectedDevice}"
-                  DisplayMemberPath="DisplayName"
-                  Margin="0,0,0,12"/>
-
-        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,12">
-            <Button Content="Start" Command="{Binding StartCaptureCommand}" Width="80" Margin="0,0,8,0"/>
-            <Button Content="Stop" Command="{Binding StopCaptureCommand}" Width="80" Margin="0,0,8,0"/>
-            <Button Content="Start Live" Command="{Binding StartLiveCaptionsCommand}" Width="90" Margin="0,0,8,0"/>
-            <Button Content="Stop Live" Command="{Binding StopLiveCaptionsCommand}" Width="90"/>
-        </StackPanel>
-
-        <TextBlock Grid.Row="3" Text="Output Directory:" FontWeight="SemiBold" Margin="0,0,0,4"/>
-        <TextBlock Grid.Row="4" Text="{Binding OutputDirectory}" TextWrapping="Wrap" Margin="0,0,0,12"/>
-
-        <TextBlock Grid.Row="5" Text="Normalized Path:" FontWeight="SemiBold" Margin="0,0,0,4"/>
-        <TextBlock Grid.Row="6" Text="{Binding NormalizedOutputPath}" TextWrapping="Wrap" Margin="0,0,0,12"/>
-
-        <Grid Grid.Row="7" Margin="0,0,0,12">
+        <Grid Grid.Row="0" Margin="0,0,0,18">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="8"/>
-                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
+
             <StackPanel Grid.Column="0">
-                <TextBlock Text="Model:" Margin="0,0,0,4"/>
-                <ComboBox ItemsSource="{Binding AvailableModels}" SelectedItem="{Binding SelectedModel}"/>
+                <TextBlock Text="Alternative Caption Rush" FontSize="28" FontWeight="SemiBold" />
+                <TextBlock Text="Prepare audio, run live captions, and review the transcript from one focused workspace."
+                           Style="{StaticResource MutedTextBlock}"
+                           Margin="0,6,0,0"
+                           TextWrapping="Wrap" />
             </StackPanel>
-            <StackPanel Grid.Column="2">
-                <TextBlock Text="Language:" Margin="0,0,0,4"/>
-                <ComboBox ItemsSource="{Binding AvailableLanguages}" SelectedItem="{Binding SelectedLanguage}"/>
-            </StackPanel>
+
+            <Border Grid.Column="1"
+                    Background="{StaticResource AppInfoSoftBrush}"
+                    CornerRadius="16"
+                    Padding="12,6"
+                    VerticalAlignment="Top">
+                <TextBlock Text="MVP shell" FontWeight="SemiBold" />
+            </Border>
         </Grid>
 
-        <StackPanel Grid.Row="8" Orientation="Horizontal" Margin="0,0,0,12">
-            <Button Content="Transcribe" Command="{Binding TranscribeNormalizedCommand}" Width="120" Margin="0,0,8,0"/>
-            <TextBlock Text="Transcribing..." VerticalAlignment="Center" Foreground="Blue">
-                <TextBlock.Style>
-                    <Style TargetType="TextBlock">
-                        <Setter Property="Visibility" Value="Collapsed"/>
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsTranscribing}" Value="True">
-                                <Setter Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </TextBlock.Style>
-            </TextBlock>
-        </StackPanel>
+        <Border Grid.Row="1" Style="{StaticResource CardBorder}" Margin="0,0,0,18">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
-        <TextBox Grid.Row="9"
-                 Text="{Binding TranscriptionText}"
-                 IsReadOnly="True"
-                 TextWrapping="Wrap"
-                 AcceptsReturn="True"
-                 VerticalScrollBarVisibility="Auto"
-                 MinHeight="80"
-                 Margin="0,0,0,12"/>
+                <StackPanel Grid.Row="0" Margin="0,0,0,14">
+                    <TextBlock Text="Configuration" FontSize="17" FontWeight="SemiBold" />
+                    <TextBlock Text="Choose the source first, then the recognition options, then start the workflow."
+                               Style="{StaticResource MutedTextBlock}"
+                               Margin="0,4,0,0" />
+                </StackPanel>
 
-        <TextBlock Grid.Row="10" Text="{Binding StatusText}" FontWeight="Bold" VerticalAlignment="Bottom"/>
+                <Grid Grid.Row="1" Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Audio output device" Style="{StaticResource SectionLabelTextBlock}" />
+                        <ComboBox ItemsSource="{Binding Devices}"
+                                  SelectedItem="{Binding SelectedDevice}"
+                                  DisplayMemberPath="DisplayName" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Recognition model" Style="{StaticResource SectionLabelTextBlock}" />
+                        <ComboBox ItemsSource="{Binding AvailableModels}"
+                                  SelectedItem="{Binding SelectedModel}"
+                                  DisplayMemberPath="DisplayName" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="4">
+                        <TextBlock Text="Language" Style="{StaticResource SectionLabelTextBlock}" />
+                        <ComboBox ItemsSource="{Binding AvailableLanguages}"
+                                  SelectedItem="{Binding SelectedLanguage}" />
+                    </StackPanel>
+                </Grid>
+
+                <DockPanel Grid.Row="2" Margin="0,0,0,14" LastChildFill="False">
+                    <WrapPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                        <ui:Button Content="Start capture" Command="{Binding StartCaptureCommand}" Appearance="Success" Margin="0,0,8,8" />
+                        <ui:Button Content="Stop capture" Command="{Binding StopCaptureCommand}" Appearance="Caution" Margin="0,0,8,8" />
+                        <ui:Button Content="Start live" Command="{Binding StartLiveCaptionsCommand}" Appearance="Primary" Margin="0,0,8,8" />
+                        <ui:Button Content="Stop live" Command="{Binding StopLiveCaptionsCommand}" Appearance="Danger" Margin="0,0,8,8" />
+                        <ui:Button Content="Transcribe file" Command="{Binding TranscribeNormalizedCommand}" Appearance="Secondary" Margin="0,0,8,8" />
+                    </WrapPanel>
+
+                    <CheckBox DockPanel.Dock="Right"
+                              Content="Show overlay during live captions"
+                              IsChecked="{Binding IsOverlayEnabled, Mode=TwoWay}"
+                              VerticalAlignment="Center"
+                              Margin="16,0,0,8" />
+                </DockPanel>
+
+                <Grid Grid.Row="3">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="18" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Output directory" Style="{StaticResource SectionLabelTextBlock}" />
+                        <TextBlock Text="{Binding OutputDirectory}" TextWrapping="Wrap" Style="{StaticResource MutedTextBlock}" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Normalized audio file" Style="{StaticResource SectionLabelTextBlock}" />
+                        <TextBlock Text="{Binding NormalizedOutputPath}" TextWrapping="Wrap" Style="{StaticResource MutedTextBlock}" />
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="2" Style="{StaticResource CardBorder}" Padding="0" ClipToBounds="True">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <DockPanel Grid.Row="0" Margin="18,16,18,12">
+                    <StackPanel DockPanel.Dock="Left">
+                        <TextBlock Text="Transcript" FontSize="18" FontWeight="SemiBold" />
+                        <TextBlock Text="Readable caption history appears here as text arrives."
+                                   Style="{StaticResource MutedTextBlock}"
+                                   Margin="0,4,0,0" />
+                    </StackPanel>
+
+                    <Border DockPanel.Dock="Right"
+                            Background="{StaticResource AppInfoSoftBrush}"
+                            CornerRadius="14"
+                            Padding="10,5"
+                            HorizontalAlignment="Right">
+                        <TextBlock Text="Transcribing..." FontWeight="SemiBold" Foreground="{StaticResource AppPrimaryBrush}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsTranscribing}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Border>
+                </DockPanel>
+
+                <Grid Grid.Row="1" Margin="18,0,18,18">
+                    <TextBox Text="{Binding TranscriptionText}"
+                              IsReadOnly="True"
+                              TextWrapping="Wrap"
+                              AcceptsReturn="True"
+                              VerticalScrollBarVisibility="Visible"
+                              HorizontalScrollBarVisibility="Disabled"
+                              FontSize="15"
+                              Background="{StaticResource AppCardBrush}"
+                              BorderBrush="{StaticResource AppBorderBrush}"
+                              Foreground="{StaticResource AppForegroundBrush}"
+                              Padding="14"
+                              MinHeight="260" />
+
+                    <Border Background="#EFFFFFFF"
+                            Margin="14"
+                            CornerRadius="8"
+                            IsHitTestVisible="False">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding TranscriptionText}" Value="">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="No transcript yet. Start live captions or transcribe a normalized file to see captions here."
+                                   TextWrapping="Wrap"
+                                   TextAlignment="Center"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   MaxWidth="420"
+                                   Style="{StaticResource MutedTextBlock}" />
+                    </Border>
+                </Grid>
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="3" Style="{StaticResource CardBorder}" Margin="0,18,0,0" Padding="14">
+            <DockPanel>
+                <TextBlock Text="Status" FontWeight="SemiBold" DockPanel.Dock="Left" Margin="0,0,12,0" />
+                <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" Style="{StaticResource MutedTextBlock}" />
+            </DockPanel>
+        </Border>
     </Grid>
 </Window>

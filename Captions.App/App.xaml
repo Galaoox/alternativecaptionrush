@@ -1,9 +1,80 @@
 ﻿<Application x:Class="Captions.App.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="clr-namespace:Captions.App"
-             >
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
     <Application.Resources>
-         
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ui:ThemesDictionary Theme="Light" />
+                <ui:ControlsDictionary />
+            </ResourceDictionary.MergedDictionaries>
+
+            <Color x:Key="AppBackgroundColor">#FFF8FAFC</Color>
+            <Color x:Key="AppForegroundColor">#FF0F172A</Color>
+            <Color x:Key="AppMutedForegroundColor">#FF64748B</Color>
+            <Color x:Key="AppBorderColor">#FFE2E8F0</Color>
+            <Color x:Key="AppCardColor">#FFFFFFFF</Color>
+            <Color x:Key="AppTranscriptLineColor">#FFEFF6FF</Color>
+            <Color x:Key="AppPrimaryColor">#FF2563EB</Color>
+            <Color x:Key="AppPrimaryHoverColor">#FF1D4ED8</Color>
+            <Color x:Key="AppSuccessColor">#FF16A34A</Color>
+            <Color x:Key="AppWarningColor">#FFD97706</Color>
+            <Color x:Key="AppDangerColor">#FFDC2626</Color>
+            <Color x:Key="AppInfoSoftColor">#FFEFF6FF</Color>
+            <Color x:Key="AppSuccessSoftColor">#FFECFDF5</Color>
+            <Color x:Key="AppWarningSoftColor">#FFFFFBEB</Color>
+            <Color x:Key="AppDangerSoftColor">#FFFEF2F2</Color>
+
+            <SolidColorBrush x:Key="AppBackgroundBrush" Color="{StaticResource AppBackgroundColor}" />
+            <SolidColorBrush x:Key="AppForegroundBrush" Color="{StaticResource AppForegroundColor}" />
+            <SolidColorBrush x:Key="AppMutedForegroundBrush" Color="{StaticResource AppMutedForegroundColor}" />
+            <SolidColorBrush x:Key="AppBorderBrush" Color="{StaticResource AppBorderColor}" />
+            <SolidColorBrush x:Key="AppCardBrush" Color="{StaticResource AppCardColor}" />
+            <SolidColorBrush x:Key="AppTranscriptLineBrush" Color="{StaticResource AppTranscriptLineColor}" />
+            <SolidColorBrush x:Key="AppPrimaryBrush" Color="{StaticResource AppPrimaryColor}" />
+            <SolidColorBrush x:Key="AppSuccessBrush" Color="{StaticResource AppSuccessColor}" />
+            <SolidColorBrush x:Key="AppWarningBrush" Color="{StaticResource AppWarningColor}" />
+            <SolidColorBrush x:Key="AppDangerBrush" Color="{StaticResource AppDangerColor}" />
+            <SolidColorBrush x:Key="AppInfoSoftBrush" Color="{StaticResource AppInfoSoftColor}" />
+            <SolidColorBrush x:Key="AppSuccessSoftBrush" Color="{StaticResource AppSuccessSoftColor}" />
+            <SolidColorBrush x:Key="AppWarningSoftBrush" Color="{StaticResource AppWarningSoftColor}" />
+            <SolidColorBrush x:Key="AppDangerSoftBrush" Color="{StaticResource AppDangerSoftColor}" />
+
+            <Thickness x:Key="AppCardPadding">18</Thickness>
+            <CornerRadius x:Key="AppCornerRadius">12</CornerRadius>
+
+            <Style x:Key="ShellWindowStyle" TargetType="Window">
+                <Setter Property="Background" Value="{StaticResource AppBackgroundBrush}" />
+                <Setter Property="Foreground" Value="{StaticResource AppForegroundBrush}" />
+                <Setter Property="FontFamily" Value="Segoe UI" />
+                <Setter Property="FontSize" Value="13" />
+            </Style>
+
+            <Style TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{StaticResource AppForegroundBrush}" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
+
+            <Style x:Key="MutedTextBlock" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                <Setter Property="Foreground" Value="{StaticResource AppMutedForegroundBrush}" />
+            </Style>
+
+            <Style x:Key="SectionLabelTextBlock" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Margin" Value="0,0,0,6" />
+            </Style>
+
+            <Style x:Key="CardBorder" TargetType="Border">
+                <Setter Property="Background" Value="{StaticResource AppCardBrush}" />
+                <Setter Property="BorderBrush" Value="{StaticResource AppBorderBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="{StaticResource AppCornerRadius}" />
+                <Setter Property="Padding" Value="{StaticResource AppCardPadding}" />
+            </Style>
+
+            <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+                <Setter Property="MinHeight" Value="36" />
+            </Style>
+        </ResourceDictionary>
     </Application.Resources>
 </Application>

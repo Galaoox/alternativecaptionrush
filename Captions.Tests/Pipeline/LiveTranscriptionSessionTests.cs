@@ -137,6 +137,208 @@ public sealed class LiveTranscriptionSessionTests
         Assert.Equal(["second"], published);
     }
 
+    [Fact]
+    public async Task StopAsync_WhenConsecutiveWindowsReturnSameText_DoesNotAppendDuplicateCaption()
+    {
+        var captureFactory = new FakeAudioCaptureFactory();
+        var streamingService = new FakeStreamingTranscriptionService("you", "you");
+        var session = CreateSession(captureFactory, streamingService);
+        var published = new List<string>();
+        session.CaptionUpdated += (_, e) => published.Add(e.Text);
+
+        session.Start("device-1", "tiny.en", "en");
+        captureFactory.Runner.PublishChunk(CreatePcm16Chunk(1600, value: 1000));
+        captureFactory.Runner.PublishChunk(CreatePcm16Chunk(1600, value: 1000));
+
+        await session.StopAsync();
+
+        Assert.Equal(2, streamingService.TranscribeCount);
+        Assert.Equal(["you"], published);
+    }
+
+    [Fact]
+    public async Task StopAsync_WhenDuplicateHasDifferentWhitespaceAndCasing_SuppressesDuplicateCaption()
+    {
+        var captureFactory = new FakeAudioCaptureFactory();
+        var streamingService = new FakeStreamingTranscriptionService("Hello world", "  hello   world  ");
+        var session = CreateSession(captureFactory, streamingService);
+        var published = new List<string>();
+        session.CaptionUpdated += (_, e) => published.Add(e.Text);
+
+        session.Start("device-1", "tiny.en", "en");
+        PublishSpeechWindows(captureFactory, count: 2);
+
+        await session.StopAsync();
+
+        Assert.Equal(2, streamingService.TranscribeCount);
+        Assert.Equal(["Hello world"], published);
+    }
+
+    [Fact]
+    public async Task StopAsync_WhenCandidateDiffersByPunctuation_DoesNotSuppressAsDuplicate()
+    {
+        var captureFactory = new FakeAudioCaptureFactory();
+        var streamingService = new FakeStreamingTranscriptionService("Hello world", "Hello, world");
+        var session = CreateSession(captureFactory, streamingService);
+        var published = new List<string>();
+        session.CaptionUpdated += (_, e) => published.Add(e.Text);
+
+        session.Start("device-1", "tiny.en", "en");
+        PublishSpeechWindows(captureFactory, count: 2);
+
+        await session.StopAsync();
+
+        Assert.Equal(["Hello world", "Hello world Hello, world"], published);
+    }
+
+    [Fact]
+    public async Task StopAsync_WhenCandidateOverlapsActiveCaption_MergesLongestStrictOverlap()
+    {
+        var captureFactory = new FakeAudioCaptureFactory();
+        var streamingService = new FakeStreamingTranscriptionService(
+            "we need to ship this",
+            "ship this today");
+        var session = CreateSession(captureFactory, streamingService);
+        var published = new List<string>();
+        session.CaptionUpdated += (_, e) => published.Add(e.Text);
+
+        session.Start("device-1", "tiny.en", "en");
+        PublishSpeechWindows(captureFactory, count: 2);
+
+        await session.StopAsync();
+
+        Assert.Equal(
+            [
+                "we need to ship this",
+                "we need to ship this today"
+            ],
+            published);
+    }
+
+    [Fact]
+    public async Task StopAsync_WhenCandidateRepeatsActiveSuffix_DoesNotDuplicateRepeatedPrefix()
+    {
+        var captureFactory = new FakeAudioCaptureFactory();
+        var streamingService = new FakeStreamingTranscriptionService("the quick brown fox", "brown fox jumps");
+        var session = CreateSession(captureFactory, streamingService);
+        var published = new List<string>();
+        session.CaptionUpdated += (_, e) => published.Add(e.Text);
+
+        session.Start("device-1", "tiny.en", "en");
+        PublishSpeechWindows(captureFactory, count: 2);
+
+        await session.StopAsync();
+
+        Assert.Equal(["the quick brown fox", "the quick brown fox jumps"], published);
+    }
+
+    [Fact]
+    public async Task StopAsync_WhenNoStrictOverlap_AppendsConservatively()
+    {
+        var captureFactory = new FakeAudioCaptureFactory();
+        var streamingService = new FakeStreamingTranscriptionService("good morning", "team update");
+        var session = CreateSession(captureFactory, streamingService);
+        var published = new List<string>();
+        session.CaptionUpdated += (_, e) => published.Add(e.Text);
+
+        session.Start("device-1", "tiny.en", "en");
+        PublishSpeechWindows(captureFactory, count: 2);
+
+        await session.StopAsync();
+
+        Assert.Equal(["good morning", "good morning team update"], published);
+    }
+
+    [Fact]
+    public async Task StopAsync_WhenCandidateIsFullyConsumedByOverlap_DoesNotAppendSpaceOrDuplicate()
+    {
+        var captureFactory = new FakeAudioCaptureFactory();
+        var streamingService = new FakeStreamingTranscriptionService("hello world", "world");
+        var session = CreateSession(captureFactory, streamingService);
+        var published = new List<string>();
+        session.CaptionUpdated += (_, e) => published.Add(e.Text);
+
+        session.Start("device-1", "tiny.en", "en");
+        PublishSpeechWindows(captureFactory, count: 2);
+
+        await session.StopAsync();
+
+        Assert.Equal(["hello world"], published);
+    }
+
+    [Fact]
+    public async Task StopAsync_WhenSilenceStaysBelowThreshold_KeepsActiveCaptionVisible()
+    {
+        var captureFactory = new FakeAudioCaptureFactory();
+        var streamingService = new FakeStreamingTranscriptionService("hello there");
+        var session = CreateSession(captureFactory, streamingService);
+        var published = new List<string>();
+        session.CaptionUpdated += (_, e) => published.Add(e.Text);
+
+        session.Start("device-1", "tiny.en", "en");
+        PublishSpeechWindows(captureFactory, count: 1);
+        PublishSilentWindows(captureFactory, count: 19);
+
+        await session.StopAsync();
+
+        Assert.Equal(["hello there"], published);
+    }
+
+    [Fact]
+    public async Task StopAsync_WhenSilenceReachesThreshold_PublishesSingleEmptyCaption()
+    {
+        var captureFactory = new FakeAudioCaptureFactory();
+        var streamingService = new FakeStreamingTranscriptionService("hello there");
+        var session = CreateSession(captureFactory, streamingService);
+        var published = new List<string>();
+        session.CaptionUpdated += (_, e) => published.Add(e.Text);
+
+        session.Start("device-1", "tiny.en", "en");
+        PublishSpeechWindows(captureFactory, count: 1);
+        PublishSilentWindows(captureFactory, count: 25);
+
+        await session.StopAsync();
+
+        Assert.Equal(["hello there", string.Empty], published);
+    }
+
+    [Fact]
+    public async Task StopAsync_WhenSpeechArrivesAfterSilenceClosure_StartsFreshActiveCaption()
+    {
+        var captureFactory = new FakeAudioCaptureFactory();
+        var streamingService = new FakeStreamingTranscriptionService("hello there", "new caption");
+        var session = CreateSession(captureFactory, streamingService);
+        var published = new List<string>();
+        session.CaptionUpdated += (_, e) => published.Add(e.Text);
+
+        session.Start("device-1", "tiny.en", "en");
+        PublishSpeechWindows(captureFactory, count: 1);
+        PublishSilentWindows(captureFactory, count: 20);
+        PublishSpeechWindows(captureFactory, count: 1);
+
+        await session.StopAsync();
+
+        Assert.Equal(["hello there", string.Empty, "new caption"], published);
+    }
+
+    [Fact]
+    public async Task StopAsync_WithSilentWindow_DoesNotTranscribeOrPublishPhantomCaption()
+    {
+        var captureFactory = new FakeAudioCaptureFactory();
+        var streamingService = new FakeStreamingTranscriptionService("you");
+        var session = CreateSession(captureFactory, streamingService);
+        var published = new List<string>();
+        session.CaptionUpdated += (_, e) => published.Add(e.Text);
+
+        session.Start("device-1", "tiny.en", "en");
+        captureFactory.Runner.PublishChunk(CreatePcm16Chunk(1600, value: 0));
+
+        await session.StopAsync();
+
+        Assert.Equal(0, streamingService.TranscribeCount);
+        Assert.Empty(published);
+    }
+
     private static LiveTranscriptionSession CreateSession(
         FakeAudioCaptureFactory captureFactory,
         FakeStreamingTranscriptionService streamingService) =>
@@ -144,7 +346,7 @@ public sealed class LiveTranscriptionSessionTests
             captureFactory,
             () => streamingService,
             TimeSpan.FromMilliseconds(100),
-            maxQueuedChunks: 4);
+            maxQueuedChunks: 64);
 
     private static AudioChunk CreatePcm16Chunk(int samples, short value)
     {
@@ -157,6 +359,22 @@ public sealed class LiveTranscriptionSessionTests
         }
 
         return new AudioChunk(bytes, bytes.Length, new WaveFormat(16000, 16, 1), DateTimeOffset.UtcNow);
+    }
+
+    private static void PublishSpeechWindows(FakeAudioCaptureFactory captureFactory, int count)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            captureFactory.Runner.PublishChunk(CreatePcm16Chunk(1600, value: 1000));
+        }
+    }
+
+    private static void PublishSilentWindows(FakeAudioCaptureFactory captureFactory, int count)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            captureFactory.Runner.PublishChunk(CreatePcm16Chunk(1600, value: 0));
+        }
     }
 
     private sealed class BlockingFakeStreamingTranscriptionService : IStreamingTranscriptionService

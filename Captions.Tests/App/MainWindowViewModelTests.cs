@@ -1,5 +1,7 @@
 using Captions.App.ViewModels;
 using Captions.Audio.Devices;
+using Captions.Pipeline.Live;
+using Captions.Speech.Transcription;
 using Captions.Tests.TestDoubles;
 using Xunit;
 
@@ -83,6 +85,51 @@ public sealed class MainWindowViewModelTests
     }
 
     [Fact]
+    public void SelectedModel_DefaultsToSupportedCatalogOption()
+    {
+        var viewModel = CreateViewModel(CreateSessionWithDefaultDevice());
+
+        Assert.Equal(WhisperModelCatalog.Supported.Count, viewModel.AvailableModels.Count);
+        Assert.Equal(WhisperModelCatalog.Default.Key, viewModel.SelectedModel.Key);
+    }
+
+    [Fact]
+    public void StartLiveCaptionsCommand_UsesSelectedModelKey()
+    {
+        var liveSession = new FakeLiveTranscriptionSession();
+        var viewModel = CreateViewModel(CreateSessionWithDefaultDevice(), liveSession: liveSession);
+        viewModel.SelectedModel = WhisperModelCatalog.GetRequired("large-v3-turbo-q5_0");
+
+        viewModel.StartLiveCaptionsCommand.Execute(null);
+
+        Assert.Equal("large-v3-turbo-q5_0", liveSession.LastModelKey);
+    }
+
+    [Fact]
+    public async Task TranscribeNormalizedCommand_UsesSelectedModelKey()
+    {
+        var captureSession = CreateSessionWithDefaultDevice();
+        var transcriptionService = new FakeFileTranscriptionService();
+        var viewModel = CreateViewModel(captureSession, transcriptionService: transcriptionService);
+        var normalizedPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.wav");
+        await File.WriteAllBytesAsync(normalizedPath, [1, 2, 3]);
+
+        try
+        {
+            captureSession.PublishNormalizedOutput(normalizedPath);
+            viewModel.SelectedModel = WhisperModelCatalog.GetRequired("small.en-q5_1");
+
+            await viewModel.TranscribeNormalizedCommand.ExecuteAsync(null);
+
+            Assert.Equal("small.en-q5_1", transcriptionService.LastRequest?.ModelKey);
+        }
+        finally
+        {
+            File.Delete(normalizedPath);
+        }
+    }
+
+    [Fact]
     public void LiveCaptionUpdated_WhenSessionPublishesText_UpdatesTranscriptionTextThroughDispatcher()
     {
         var liveSession = new FakeLiveTranscriptionSession();
@@ -97,6 +144,77 @@ public sealed class MainWindowViewModelTests
 
         Assert.Equal("hello live captions", viewModel.TranscriptionText);
         Assert.True(dispatcher.PostCount >= 1);
+    }
+
+    [Fact]
+    public void OverlayToggle_WhenEnabledBeforeLive_KeepsOverlayHiddenAndPreservesDesiredState()
+    {
+        var viewModel = CreateViewModel(CreateSessionWithDefaultDevice());
+
+        viewModel.IsOverlayEnabled = true;
+
+        Assert.True(viewModel.IsOverlayEnabled);
+        Assert.False(viewModel.IsOverlayVisible);
+    }
+
+    [Fact]
+    public void OverlayVisibility_WhenLiveRunningAndToggleEnabled_FollowsToggleWithoutStoppingLive()
+    {
+        var liveSession = new FakeLiveTranscriptionSession();
+        var viewModel = CreateViewModel(CreateSessionWithDefaultDevice(), liveSession: liveSession);
+        viewModel.IsOverlayEnabled = true;
+
+        viewModel.StartLiveCaptionsCommand.Execute(null);
+
+        Assert.True(viewModel.IsLiveCaptionsRunning);
+        Assert.True(viewModel.IsOverlayVisible);
+
+        viewModel.IsOverlayEnabled = false;
+
+        Assert.False(viewModel.IsOverlayVisible);
+        Assert.True(viewModel.IsLiveCaptionsRunning);
+        Assert.Equal(LiveSessionState.Running, liveSession.State);
+    }
+
+    [Fact]
+    public async Task OverlayVisibility_WhenLiveStartsAndStopsRepeatedly_StaysSyncedWithLiveState()
+    {
+        var liveSession = new FakeLiveTranscriptionSession();
+        var viewModel = CreateViewModel(CreateSessionWithDefaultDevice(), liveSession: liveSession);
+        viewModel.IsOverlayEnabled = true;
+
+        viewModel.StartLiveCaptionsCommand.Execute(null);
+        Assert.True(viewModel.IsOverlayVisible);
+
+        await viewModel.StopLiveCaptionsCommand.ExecuteAsync(null);
+        Assert.False(viewModel.IsOverlayVisible);
+
+        viewModel.StartLiveCaptionsCommand.Execute(null);
+        Assert.True(viewModel.IsOverlayVisible);
+
+        await viewModel.StopLiveCaptionsCommand.ExecuteAsync(null);
+        Assert.False(viewModel.IsOverlayVisible);
+        Assert.True(viewModel.IsOverlayEnabled);
+    }
+
+    [Fact]
+    public void OverlayVisibility_WhenLiveOrToggleChanges_NotifiesBinding()
+    {
+        var viewModel = CreateViewModel(CreateSessionWithDefaultDevice());
+        var notificationCount = 0;
+        viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainWindowViewModel.IsOverlayVisible))
+            {
+                notificationCount++;
+            }
+        };
+
+        viewModel.IsOverlayEnabled = true;
+        viewModel.StartLiveCaptionsCommand.Execute(null);
+
+        Assert.Equal(2, notificationCount);
+        Assert.True(viewModel.IsOverlayVisible);
     }
 
     [Fact]
@@ -123,10 +241,11 @@ public sealed class MainWindowViewModelTests
     private static MainWindowViewModel CreateViewModel(
         FakeCaptureSession captureSession,
         ImmediateUiDispatcher? dispatcher = null,
-        FakeLiveTranscriptionSession? liveSession = null) =>
+        FakeLiveTranscriptionSession? liveSession = null,
+        FakeFileTranscriptionService? transcriptionService = null) =>
         new(
             captureSession,
             liveSession ?? new FakeLiveTranscriptionSession(),
-            new FakeFileTranscriptionService(),
+            transcriptionService ?? new FakeFileTranscriptionService(),
             dispatcher ?? new ImmediateUiDispatcher());
 }
